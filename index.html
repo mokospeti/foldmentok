@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Földmentők</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{ --panel: rgba(12,18,14,.62); --szel: rgba(255,255,255,.14); }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--szel);border-radius:10px;padding:10px 12px}
+#bal{position:absolute;left:12px;top:12px;width:280px}
+.cim{font-weight:700;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between}
+.sav{height:10px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;flex:1}
+.sav>div{height:100%;width:0;border-radius:5px;transition:width .4s}
+.sav.nagy{height:16px;margin-bottom:8px}
+.alsor{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.alsor span{width:78px}
+#aram{margin-top:8px;font-size:13px;line-height:1.5;border-top:1px solid var(--szel);padding-top:6px}
+#aram .kicsi{font-size:12px;opacity:.85}
+#aram .jo{color:#9be37a}
+#iranytu{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:4px}
+#nyil{display:inline-block;font-size:16px}
+#kuldetesek{position:absolute;right:12px;top:12px;width:310px;font-size:13px}
+.kuld{padding:3px 0;opacity:.55}
+.kuld.aktiv{opacity:1;font-weight:700;color:#ffe680}
+.kuld.kesz{opacity:.7;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.4)}
+#celkereszt{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+#celkereszt:before,#celkereszt:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
+#celkereszt:before{left:10px;top:0;width:2px;height:22px}
+#celkereszt:after{top:10px;left:0;height:2px;width:22px}
+#celnev{position:absolute;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.5);padding:3px 9px;border-radius:6px;white-space:nowrap;display:none}
+#uzenetek{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.uzenet{background:rgba(0,0,0,.68);padding:7px 14px;border-radius:8px;font-size:14px;animation:be .25s ease-out;transition:opacity .5s}
+.uzenet.siker{background:rgba(30,110,40,.88)}
+.uzenet.hiba{background:rgba(140,40,30,.88)}
+.uzenet.nagy{font-size:18px;font-weight:700;padding:10px 20px;background:rgba(170,120,20,.92)}
+@keyframes be{from{transform:translateY(-8px);opacity:0}}
+#robi{position:absolute;left:12px;bottom:118px;max-width:380px;display:none;gap:10px;align-items:flex-start}
+#robi .fej{font-size:36px;line-height:1}
+#robi .bubor{background:#f4f7ef;color:#1d2a1d;padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.4}
+#robi .bubor b{color:#2d7a2d}
+#also{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+#targynev{font-size:14px;text-shadow:0 1px 2px #000;opacity:0;transition:opacity .3s;height:18px}
+#nyersanyag{font-size:14px;background:var(--panel);padding:3px 12px;border-radius:8px;border:1px solid var(--szel)}
+#gyorssav{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:8px;border:1px solid var(--szel)}
+.slot{width:54px;height:54px;border:2px solid rgba(255,255,255,.18);border-radius:6px;position:relative;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}
+.slot.val{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.slot.ures canvas{opacity:.28}
+.slot .db{position:absolute;right:3px;bottom:1px;font-size:13px;font-weight:700;text-shadow:0 1px 2px #000}
+.slot .sz{position:absolute;left:4px;top:1px;font-size:10px;opacity:.7}
+canvas.ikon{image-rendering:pixelated}
+.fedo{position:fixed;inset:0;background:rgba(8,16,12,.78);display:flex;align-items:center;justify-content:center;z-index:10}
+.rejtett{display:none!important}
+.kartya{background:#18241c;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:26px 30px;max-width:700px;width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+h1{font-family:"Arial Black","Segoe UI Black",Impact,sans-serif;font-weight:900;font-size:40px;margin:0 0 8px;color:#8fe36b;text-shadow:4px 4px 0 #1f4d1a;letter-spacing:3px;line-height:1.2}
+h2{margin:0 0 12px}
+.alcim{color:#cfe8c4;margin-bottom:14px}
+.kartya p{line-height:1.55;color:#e3eadf}
+.iranyitas{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px;margin:14px 0 20px;color:#e3eadf}
+kbd{background:#2c3b30;border:1px solid #4d6152;border-bottom-width:3px;border-radius:5px;padding:1px 7px;font-family:inherit;font-size:13px;color:#fff;white-space:nowrap}
+button.nagy{font-size:18px;font-weight:700;padding:12px 28px;border-radius:10px;border:0;background:#5cb83c;color:#fff;cursor:pointer;box-shadow:0 4px 0 #357a20}
+button.nagy:hover{background:#6cc94a}
+.recept{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.05);margin-bottom:8px}
+.r-ikon{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.r-szoveg{flex:1;font-size:14px;line-height:1.45}
+.r-szoveg small{display:block;opacity:.75}
+.ok{color:#9be37a}.hiany{color:#ff8f7a}
+.recept button{padding:8px 14px;border-radius:8px;border:0;background:#5cb83c;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.recept button:disabled{background:#3a4a3e;color:#8a9a8e;cursor:not-allowed}
+#leltar{font-size:13.5px;opacity:.9;margin:6px 0 14px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div id="bal" class="panel">
+    <div class="cim"><span>🌍 Föld egészsége</span><span id="egszam">0%</span></div>
+    <div class="sav nagy"><div id="egsav"></div></div>
+    <div class="alsor"><span>💨 Levegő</span><div class="sav"><div id="levsav"></div></div></div>
+    <div class="alsor"><span>🌱 Talaj</span><div class="sav"><div id="talsav"></div></div></div>
+    <div class="alsor"><span>💧 Víz</span><div class="sav"><div id="vizsav"></div></div></div>
+    <div id="aram"></div>
+    <div id="iranytu"><span id="nyil">⬆</span><span id="iranyszoveg"></span></div>
+  </div>
+  <div id="kuldetesek" class="panel"></div>
+  <div id="celkereszt"></div>
+  <div id="celnev"></div>
+  <div id="uzenetek"></div>
+  <div id="robi"><div class="fej">🤖</div><div class="bubor" id="robiszoveg"></div></div>
+  <div id="also">
+    <div id="targynev"></div>
+    <div id="nyersanyag"></div>
+    <div id="gyorssav"></div>
+  </div>
+</div>
+
+<div id="nyito" class="fedo"><div class="kartya">
+  <h1>FÖLDMENTŐK</h1>
+  <div class="alcim">2087 – a Föld jövője a te kezedben van</div>
+  <p>A Föld bajban van. Régi gyárak ontják a füstöt, a fű elszürkült, a tavak megbarnultak,
+  és mindenhol szemét hever. Te vagy a legfiatalabb <b>Földmentő</b>, a segítőd pedig <b>Robi</b>,
+  a kis újrahasznosító robot.</p>
+  <p>Gyűjtsd össze a szemetet, ültess fákat, építs napelemeket és szélturbinákat. Ha már elég
+  <b>zöld áramot</b> termelsz, leállíthatod a gyárakat. Ha a Föld egészsége eléri a
+  <b id="celszazalek">85%</b>-ot, megmentetted a jövőt!</p>
+  <div class="iranyitas">
+    <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>séta (<kbd>Shift</kbd> = futás)</span>
+    <span><kbd>Szóköz</kbd></span><span>ugrás / úszás felfelé</span>
+    <span>🖱️ egér</span><span>nézelődés</span>
+    <span>🖱️ bal klikk</span><span>kocka kiütése (nyomva tartva folyamatosan)</span>
+    <span>🖱️ jobb klikk</span><span>kocka lerakása / csemete ültetése</span>
+    <span><kbd>1</kbd>–<kbd>9</kbd> / görgő</span><span>tárgy kiválasztása</span>
+    <span><kbd>C</kbd></span><span>barkácsolás (napelem, turbina, víztisztító…)</span>
+    <span><kbd>M</kbd></span><span>hang ki/be</span>
+    <span><kbd>Esc</kbd></span><span>szünet</span>
+  </div>
+  <button class="nagy" id="indit">Kezdjük! 🌱</button>
+</div></div>
+
+<div id="szunet" class="fedo rejtett"><div class="kartya" style="text-align:center;max-width:420px">
+  <h2>⏸ Szünet</h2><p>Kattints a gombra, és mentsük tovább a Földet!</p>
+  <button class="nagy" id="folytat">Folytatás</button>
+</div></div>
+
+<div id="barkacs" class="fedo rejtett"><div class="kartya">
+  <h2>🔧 Barkácsolás</h2>
+  <div id="leltar"></div>
+  <div id="receptek"></div>
+  <button class="nagy" id="barkacsvissza">Vissza a játékba (C)</button>
+</div></div>
+
+<div id="gyozelem" class="fedo rejtett"><div class="kartya" style="text-align:center">
+  <h1 style="font-size:22px">MEGMENTETTED<br>A FÖLDET! 🌍</h1>
+  <p id="gyozszoveg"></p>
+  <button class="nagy" id="gyozvissza">Játék folytatása</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  🎨 GYEREKSAROK – ezeket bátran átírhatjátok!                     ║
+   ║  Tipp: írj át egy számot, mentsd el a fájlt (Ctrl+S), és          ║
+   ║  frissítsd a böngészőt (F5). Ha elrontod, nem baj: Ctrl+Z!        ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+
+const BEALLITASOK = {
+  vilagMeret: 96,          // a világ szélessége kockában (nagyobb = lassabb gép kell)
+  vilagMagassag: 48,       // milyen magasra lehet építeni
+  tengerSzint: 13,         // eddig a magasságig ér a víz
+  vilagMag: 2087,          // ha átírod ezt a számot, egy TELJESEN MÁS világ lesz!
+
+  sebesseg: 4.6,           // séta sebessége
+  futasSebesseg: 7.5,      // futás (Shift) sebessége
+  ugrasEreje: 8.0,         // milyen magasra ugrasz
+  gravitacio: 24,          // mennyire húz lefelé a Föld (a Holdon kb. 4 lenne 🙂)
+  automataLepes: true,     // true = magától fellép 1 kocka magasra
+  elerhetoseg: 6,          // milyen messzire ér el a kezed (kockában)
+  egerErzekenyseg: 1.0,    // nagyobb szám = gyorsabban fordulsz
+
+  gyarakSzama: 3,          // hány gyár van a világban (max. 5)
+  gyarSzennyezes: 1.0,     // milyen gyorsan mérgez a gyár (0 = egyáltalán nem)
+  szemetSzama: 70,         // mennyi szemét hever a világban
+  faNovekedesiIdo: 12,     // hány másodperc alatt nő fává a csemete
+  faCel: 20,               // ennyi fa kell a teljesen tiszta levegőhöz
+  gyozelemSzazalek: 85,    // ennyi % Föld-egészségnél nyersz
+  hang: true,              // hangok be/ki
+};
+
+// ⚡ Mennyi áramot ad egy-egy dolog?
+const ARAM = { gyar: 4, napelem: 1, turbina: 3 };
+
+// 🧱 A kockák képei: 16×16 pixeles rajzok, a gép festi meg őket.
+//    p(x, y, [piros, zöld, kék]) = egy pixel kifestése (0–255 a színek).
+const CSEMPEK = {
+  fold:             (p,r) => { alap(p,r,[134,96,67],16); pottyok(p,r,[100,70,48],16); },
+  fu_teteje:        (p,r) => { alap(p,r,[92,158,52],18); pottyok(p,r,[122,186,70],14); },
+  fu_oldal:         (p,r) => { CSEMPEK.fold(p,r); teteje(p,r,[92,158,52],16); },
+  halott_fu_teteje: (p,r) => { alap(p,r,[138,128,88],16); pottyok(p,r,[105,100,92],22); },
+  halott_fu_oldal:  (p,r) => { CSEMPEK.fold(p,r); teteje(p,r,[138,128,88],14); },
+  ko:               (p,r) => { alap(p,r,[125,125,128],14); pottyok(p,r,[95,95,100],18); pottyok(p,r,[152,152,155],8); },
+  homok:            (p,r) => { alap(p,r,[220,208,145],10); pottyok(p,r,[198,184,120],20); },
+  viz:              (p,r) => { alap(p,r,[52,112,215],12,170); pottyok(p,r,[90,150,235],10,170); },
+  koszos_viz:       (p,r) => { alap(p,r,[98,94,52],12,215); pottyok(p,r,[70,96,40],20,215); },
+  szemet:           (p,r) => { alap(p,r,[72,70,66],10); szemetDarabok(p,r); },
+  olaj:             (p,r) => { alap(p,r,[22,20,26],5); pottyok(p,r,[70,40,110],14); pottyok(p,r,[30,85,115],10); },
+  fa_oldal:         (p,r) => { faKereg(p,r); },
+  fa_teteje:        (p,r) => { faEvgyuru(p,r); },
+  level:            (p,r) => { alap(p,r,[58,132,42],22); pottyok(p,r,[32,92,28],34); pottyok(p,r,[96,170,60],10); },
+  csemete:          (p,r) => { csemeteRajz(p,r); },
+  virag:            (p,r) => { viragRajz(p,r); },
+  tegla:            (p,r) => { teglaRajz(p,r); },
+  gyar:             (p,r) => { kemenceRajz(p,r); },
+  napelem_teteje:   (p,r) => { napelemRajz(p,r); },
+  fem:              (p,r) => { alap(p,r,[150,152,158],7); for(let x=0;x<16;x++){ p(x,3,[118,120,126]); p(x,12,[118,120,126]); } },
+  turbina:          (p,r) => { alap(p,r,[232,234,238],5); for(let x=0;x<16;x++){ p(x,0,[180,182,190]); p(x,15,[180,182,190]); p(x,7,[90,170,80]); p(x,8,[90,170,80]); } },
+  szuro_teteje:     (p,r) => { szuroTeteje(p,r); },
+  szuro_oldal:      (p,r) => { alap(p,r,[40,150,165],8); for(let y=0;y<16;y++){ p(3,y,[120,210,222]); p(4,y,[100,195,210]); p(11,y,[120,210,222]); p(12,y,[100,195,210]); } },
+  alapko:           (p,r) => { alap(p,r,[45,45,48],22); },
+};
+
+// 🧱 A kockák listája. "ad" = mit kapsz, ha kiütöd.
+const BLOKK_LISTA = [
+  { kulcs:'levego',     nev:'Levegő' },
+  { kulcs:'fu',         nev:'Fű',             tex:['fu_teteje','fu_oldal','fold'], ad:'fold' },
+  { kulcs:'fold',       nev:'Föld',           tex:'fold',   ad:'fold' },
+  { kulcs:'ko',         nev:'Kő',             tex:'ko',     ad:'ko' },
+  { kulcs:'homok',      nev:'Homok',          tex:'homok',  ad:'homok' },
+  { kulcs:'viz',        nev:'Tiszta víz',     tex:'viz',        folyadek:true },
+  { kulcs:'koszos_viz', nev:'Szennyezett víz',tex:'koszos_viz', folyadek:true },
+  { kulcs:'halott_fu',  nev:'Mérgezett fű',   tex:['halott_fu_teteje','halott_fu_oldal','fold'], ad:'fold' },
+  { kulcs:'szemet',     nev:'Szemét',         tex:'szemet' },
+  { kulcs:'olaj',       nev:'Olajfolt',       tex:'olaj' },
+  { kulcs:'fa',         nev:'Farönk',         tex:['fa_teteje','fa_oldal','fa_teteje'], ad:'fa' },
+  { kulcs:'level',      nev:'Lomb',           tex:'level' },
+  { kulcs:'csemete',    nev:'Csemete',        tex:'csemete', kereszt:true, ad:'csemete' },
+  { kulcs:'virag',      nev:'Virág',          tex:'virag',   kereszt:true },
+  { kulcs:'tegla',      nev:'Tégla',          tex:'tegla',  ad:'tegla' },
+  { kulcs:'gyar',       nev:'Gyárkemence',    tex:'gyar' },
+  { kulcs:'napelem',    nev:'Napelem',        tex:['napelem_teteje','fem','fem'], ad:'napelem', ikonTex:'napelem_teteje' },
+  { kulcs:'turbina',    nev:'Szélturbina',    tex:'turbina', ad:'turbina' },
+  { kulcs:'szuro',      nev:'Víztisztító',    tex:['szuro_teteje','szuro_oldal','szuro_oldal'], ad:'szuro', ikonTex:'szuro_teteje' },
+  { kulcs:'alapko',     nev:'Alapkő',         tex:'alapko', torhetetlen:true },
+];
+
+// 🎒 Tárgyak, amik a hátizsákodba kerülhetnek
+const TARGYAK = {
+  csemete:   { nev:'Csemete',      blokk:'csemete' },
+  napelem:   { nev:'Napelem',      blokk:'napelem' },
+  turbina:   { nev:'Szélturbina',  blokk:'turbina' },
+  szuro:     { nev:'Víztisztító',  blokk:'szuro' },
+  fold:      { nev:'Föld',         blokk:'fold' },
+  ko:        { nev:'Kő',           blokk:'ko' },
+  fa:        { nev:'Farönk',       blokk:'fa' },
+  tegla:     { nev:'Tégla',        blokk:'tegla' },
+  homok:     { nev:'Homok',        blokk:'homok' },
+  ujra:      { nev:'Újrahasznosított anyag', ikon:'♻️' },
+  alkatresz: { nev:'Alkatrész',    ikon:'⚙️' },
+};
+
+// Az alsó gyorssáv (1–9 gombok) sorrendje
+const GYORSSAV = ['csemete','napelem','turbina','szuro','fold','ko','fa','tegla','homok'];
+
+// Ezzel kezdesz
+const KEZDO_LELTAR = { csemete: 5 };
+
+// 🔧 Barkács-receptek: "kell" = mi kell hozzá, "db" = hányat kapsz
+const RECEPTEK = [
+  { mit:'napelem', db:1, kell:{ ujra:3 },               leiras:'A Nap fényéből áramot csinál. +1 ⚡' },
+  { mit:'turbina', db:1, kell:{ ujra:4, alkatresz:2 },  leiras:'A szél forgatja, és közben áramot termel. +3 ⚡' },
+  { mit:'szuro',   db:1, kell:{ ujra:2, ko:2 },         leiras:'Tedd a koszos tó partjára vagy bele – megtisztítja a vizet!' },
+  { mit:'csemete', db:2, kell:{ fa:1 },                 leiras:'A farönkből magokat szedsz – ebből 2 csemete lesz.' },
+];
+
+// 📋 Küldetések – sorban jönnek. "tipp" = ezt mondja Robi, ha elakadsz.
+const KULDETESEK = [
+  { cim:'Szedj össze 10 szemetet', kesz:()=>stat.szemet>=10, jutalom:{ csemete:3 },
+    robi:'Szuper! A szemétből <b>♻ újrahasznosított anyag</b> lett. Nyomd meg a <b>C</b> gombot, és barkácsolj belőle napelemet!',
+    tipp:'Keresd a tarka kockákat a földön – az a szemét. Célozz rá, és bal klikk!' },
+  { cim:'Ültess el 3 csemetét', kesz:()=>stat.ultetes>=3, jutalom:{ ujra:2 },
+    robi:'Nézd majd, hogy nőnek! A fák meggyógyítják maguk körül a <b>mérgezett füvet</b>, és tisztítják a levegőt.',
+    tipp:'Válaszd ki a csemetét (1-es gomb), és jobb klikk egy fű- vagy földkockára!' },
+  { cim:'Építs 4 napelemet', kesz:()=>darab[B.napelem]>=4, jutalom:{},
+    robi:'4 napelem = 4 ⚡ zöld áram. Ennyi pont elég ahhoz, hogy <b>egy gyárat leállíts</b>! Keresd a narancssárgán izzó kemencét.',
+    tipp:'C gomb → Napelem (3 ♻). Utána válaszd ki a 2-es gombbal, és rakd le jobb klikkel.' },
+  { cim:'Állíts le egy gyárat', kesz:()=>stat.gyarLeallitva>=1, jutalom:{},
+    robi:'HURRÁ! Egy gyárral kevesebb füstöl! Az alkatrészekből (⚙) most már <b>szélturbinát</b> is építhetsz.',
+    tipp:'A bal felső iránytű mutatja a legközelebbi gyárat. Üsd ki az izzó kemencéjét!' },
+  { cim:'Építs egy szélturbinát', kesz:()=>darab[B.turbina]>=1, jutalom:{ ujra:3 },
+    robi:'Forog! A szélturbina egyedül 3 napelemnyi áramot termel.',
+    tipp:'C gomb → Szélturbina (4 ♻ + 2 ⚙). Tipp: tedd magasra, ott jobban mutat!' },
+  { cim:'Tisztíts meg 25 vízoszlopot', kesz:()=>stat.vizTisztitva>=25, jutalom:{ csemete:3 },
+    robi:'A tó újra kék! Ha a gyárak leállnak, a víz magától is elkezd tisztulni.',
+    tipp:'A víztisztítóhoz 2 kő kell: áss le a föld alá (3 kocka mélyre), ott kő van!' },
+  { cim:()=>`Állítsd le mind a(z) ${kezdoGyar} gyárat`, kesz:()=>aktivGyarak()===0, jutalom:{ csemete:5 },
+    robi:'Egyetlen gyár sem füstöl! Most már a természet is segít: a fű és a víz <b>magától is gyógyul</b>.',
+    tipp:'Mindig nézd az ⚡ áramot: csak akkor állíthatsz le gyárat, ha van elég zöld áram helyette.' },
+  { cim:()=>`Érd el a ${BEALLITASOK.gyozelemSzazalek}%-os Föld-egészséget`, kesz:()=>egeszseg>=BEALLITASOK.gyozelemSzazalek, jutalom:{},
+    robi:'Megcsináltad! A Föld újra zöld és kék. Igazi Földmentő vagy! 🌍',
+    tipp:'Ültess még fákat, és tisztítsd a vizet! A levegőhöz sok fa kell.' },
+];
+
+// 🤖 Robi mondatai
+const ROBI = {
+  udvozles:  'Szia, Földmentő! Én <b>Robi</b> vagyok. Nézd, mennyi szemét hever szanaszét! Célozz rá, és <b>bal klikkel</b> üsd ki – én újrahasznosítom!',
+  elsoFa:    'Nézd, megnőtt az első fád! 🌳 Minél több fa van, annál tisztább a levegő.',
+  elsoVirag: 'Virágok nyílnak! 🌸 Ez azt jelenti, hogy a Föld gyógyul.',
+};
+
+// A kocka neve mellett megjelenő tipp, amikor rácélzol
+const TIPPEK = {
+  szemet:'üsd ki – ♻ lesz belőle!', olaj:'takarítsd el!', halott_fu:'a fák meggyógyítják',
+  napelem:'+1 ⚡', turbina:'+3 ⚡', szuro:'tisztítja a vizet', virag:'a természet visszatért!',
+  tegla:'a gyár fala',
+};
+
+/* ╔══════════════════════════════════════════════════════════════════╗
+   ║  ⚙️ A MOTORHÁZTETŐ ALATT – itt működik a játék gépezete.          ║
+   ║  Ide is be lehet nézni, de óvatosan szerelj! 🔧                   ║
+   ╚══════════════════════════════════════════════════════════════════╝ */
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rint = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const TESZT = location.search.includes('teszt');
+
+const W = BEALLITASOK.vilagMeret, H = BEALLITASOK.vilagMagassag, CS = 16, NCH = Math.ceil(W/CS);
+const TENGER = BEALLITASOK.tengerSzint;
+
+/* ---------- Kockatípusok előkészítése ---------- */
+const B = {};
+const BLOKK = BLOKK_LISTA;
+BLOKK.forEach((b,i) => {
+  b.id = i; B[b.kulcs] = i;
+  if (typeof b.tex === 'string') b.tex = [b.tex, b.tex, b.tex];
+  if (b.solid === undefined) b.solid = !!b.tex && !b.folyadek && !b.kereszt;
+  if (b.opaque === undefined) b.opaque = b.solid;
+});
+
+/* ---------- Véletlenszámok és zaj (domborzathoz) ---------- */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hash2(x,z,s){ let h = Math.imul(x|0,374761393) ^ Math.imul(z|0,668265263) ^ Math.imul(s|0,982451653); h = Math.imul(h^(h>>>13),1274126177); h ^= h>>>16; return (h>>>0)/4294967296; }
+function sima(t){ return t*t*(3-2*t); }
+function zaj(x,z,s){ const x0=Math.floor(x), z0=Math.floor(z), fx=sima(x-x0), fz=sima(z-z0);
+  const a=hash2(x0,z0,s), b=hash2(x0+1,z0,s), c=hash2(x0,z0+1,s), d=hash2(x0+1,z0+1,s);
+  const ab=a+(b-a)*fx, cd=c+(d-c)*fx; return ab+(cd-ab)*fz; }
+function fbm(x,z,s){ return zaj(x/32,z/32,s)*0.6 + zaj(x/14,z/14,s+1)*0.3 + zaj(x/6,z/6,s+2)*0.1; }
+
+/* ---------- Csempe-festő segédek ---------- */
+function valt(c,v,r){ const d=(r()*2-1)*v; return [c[0]+d,c[1]+d,c[2]+d]; }
+function alap(p,r,c,v,a=255){ for(let y=0;y<16;y++) for(let x=0;x<16;x++) p(x,y,valt(c,v,r),a); }
+function pottyok(p,r,c,n,a=255){ for(let i=0;i<n;i++) p((r()*16)|0,(r()*16)|0,valt(c,8,r),a); }
+function teteje(p,r,c,v){ for(let x=0;x<16;x++){ const h=3+(r()<0.45?1:0)+(r()<0.2?1:0); for(let y=0;y<h;y++) p(x,y,valt(c,v,r)); } }
+function szemetDarabok(p,r){
+  const szinek=[[220,50,50],[40,120,220],[240,240,230],[60,180,80],[230,200,40],[200,120,40]];
+  for(let i=0;i<9;i++){ const c=szinek[(r()*szinek.length)|0], w=2+((r()*2)|0), h=1+((r()*3)|0), x0=(r()*14)|0, y0=(r()*14)|0;
+    for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++) p(x,y,valt(c,15,r)); }
+}
+function faKereg(p,r){ for(let x=0;x<16;x++){ const s=(r()*2-1)*10; for(let y=0;y<16;y++){ const c=valt([104,78,46],8,r); const d=s+(x%4===0?-20:0); p(x,y,[c[0]+d,c[1]+d,c[2]+d]); } } }
+function faEvgyuru(p,r){ for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const d=Math.hypot(x-7.5,y-7.5);
+  p(x,y, d>6.8 ? valt([96,70,40],8,r) : (Math.floor(d*1.2)%2 ? valt([168,132,84],6,r) : valt([140,104,64],6,r))); } }
+function csemeteRajz(p,r){ for(let y=7;y<16;y++){ p(7,y,[90,140,50]); p(8,y,[70,115,40]); }
+  [[5,6],[4,5],[5,5],[6,5],[10,4],[9,4],[11,5],[10,5],[9,5],[6,9],[5,8],[10,8],[11,9],[9,8],[7,3],[8,3],[7,4],[8,4],[6,4],[9,3],[4,6],[11,4]]
+    .forEach(([x,y])=>p(x,y,valt([80,170,60],22,r))); }
+function viragRajz(p,r){ for(let y=8;y<16;y++){ p(7,y,[70,140,50]); p(8,y,[60,120,45]); }
+  [[5,11],[6,12],[10,10],[9,11],[5,12]].forEach(([x,y])=>p(x,y,[80,160,60]));
+  [[7,2],[8,2],[6,3],[9,3],[5,4],[10,4],[5,5],[10,5],[6,6],[9,6],[7,7],[8,7]].forEach(([x,y])=>p(x,y,valt([235,70,110],15,r)));
+  [[7,3],[8,3],[6,4],[9,4],[6,5],[9,5],[7,6],[8,6]].forEach(([x,y])=>p(x,y,valt([250,120,160],10,r)));
+  [[7,4],[8,4],[7,5],[8,5]].forEach(([x,y])=>p(x,y,[250,215,60])); }
+function teglaRajz(p,r){ for(let y=0;y<16;y++){ const off=(Math.floor(y/4)%2)*4; for(let x=0;x<16;x++){
+  const habarcs=(y%4===3)||((x+off)%8===7); p(x,y, habarcs ? valt([185,178,165],8,r) : valt([158,62,45],14,r)); } } }
+function kemenceRajz(p,r){ alap(p,r,[62,64,70],8);
+  for(let i=0;i<16;i++){ p(i,0,[40,40,44]); p(i,15,[40,40,44]); p(0,i,[40,40,44]); p(15,i,[40,40,44]); }
+  for(let y=5;y<13;y++) for(let x=3;x<13;x++) p(x,y, x%3===0 ? [30,30,32] : (y>8 ? [255,150+r()*60,30] : [230,90+r()*40,20]));
+  [[2,2],[13,2],[2,13],[13,13]].forEach(([x,y])=>p(x,y,[150,150,160])); }
+function napelemRajz(p,r){ for(let y=0;y<16;y++) for(let x=0;x<16;x++){
+  if(x===0||y===0||x===15||y===15) p(x,y,[180,182,188]);
+  else if(x%5===0||y%5===0) p(x,y,[140,170,220]);
+  else p(x,y, (x+y)%7===0 ? [70,100,170] : valt([28,48,115],8,r)); } }
+function szuroTeteje(p,r){ alap(p,r,[40,165,180],8); for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const d=Math.hypot(x-7.5,y-7.5);
+  if(d>4 && d<5.6) p(x,y,[230,250,255]); if(d<1.6) p(x,y,[200,240,250]); } }
+
+/* ---------- Textúra-atlasz: minden csempe egy nagy képen ---------- */
+const TILE = {}, TILE_SZIN = {};
+const atlasz = (() => {
+  const nevek = Object.keys(CSEMPEK), oszl = 16;
+  let sor = 1; while (sor*oszl < nevek.length) sor *= 2;
+  const cv = document.createElement('canvas'); cv.width = oszl*16; cv.height = sor*16;
+  const ctx = cv.getContext('2d'); const img = ctx.createImageData(cv.width, cv.height);
+  nevek.forEach((nev,i) => {
+    const ox=(i%oszl)*16, oy=Math.floor(i/oszl)*16, r=mulberry32(i*977+13);
+    const p=(x,y,c,a=255)=>{ if(x<0||y<0||x>15||y>15) return; const k=((oy+y)*cv.width+ox+x)*4;
+      img.data[k]=c[0]; img.data[k+1]=c[1]; img.data[k+2]=c[2]; img.data[k+3]=a; };
+    CSEMPEK[nev](p,r); TILE[nev]=i;
+    let sr=0,sg=0,sb=0,n=0;
+    for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const k=((oy+y)*cv.width+ox+x)*4; if(img.data[k+3]>0){ sr+=img.data[k]; sg+=img.data[k+1]; sb+=img.data[k+2]; n++; } }
+    TILE_SZIN[nev] = new THREE.Color(sr/n/255, sg/n/255, sb/n/255);
+  });
+  ctx.putImageData(img,0,0);
+  return { cv, oszl };
+})();
+function tileUV(nev){ const i=TILE[nev], c=i%atlasz.oszl, s=Math.floor(i/atlasz.oszl), w=atlasz.cv.width, h=atlasz.cv.height, e=0.0005;
+  return [c*16/w+e, 1-(s+1)*16/h+e, (c+1)*16/w-e, 1-s*16/h-e]; }
+BLOKK.forEach(b => { if (b.tex) { b.uv = b.tex.map(tileUV); b.szin = TILE_SZIN[b.tex[1]]; } });
+
+/* ---------- A világ adatai ---------- */
+const vilag = new Uint8Array(W*H*W);
+const darab = new Int32Array(BLOKK.length);   // melyik kockából hány darab van
+const piszkos = new Set(), surgosPiszkos = new Set();
+function idx(x,y,z){ return x + W*(z + W*y); }
+function bent(x,y,z){ return x>=0 && z>=0 && x<W && z<W && y>=0 && y<H; }
+function get(x,y,z){ if (y<0) return B.alapko; if (!bent(x,y,z)) return 0; return vilag[idx(x,y,z)]; }
+function set(x,y,z,id,surgos=false){
+  if (!bent(x,y,z)) return; const i=idx(x,y,z), regi=vilag[i]; if (regi===id) return;
+  darab[regi]--; darab[id]++; vilag[i]=id; jelol(x,z,surgos);
+}
+function jelol(x,z,surgos){
+  const s = surgos ? surgosPiszkos : piszkos, cx=Math.floor(x/CS), cz=Math.floor(z/CS), lx=x-cx*CS, lz=z-cz*CS;
+  s.add(cx*1000+cz);
+  if (lx===0 && cx>0) s.add((cx-1)*1000+cz);
+  if (lx===CS-1 && cx<NCH-1) s.add((cx+1)*1000+cz);
+  if (lz===0 && cz>0) s.add(cx*1000+cz-1);
+  if (lz===CS-1 && cz<NCH-1) s.add(cx*1000+cz+1);
+}
+// a legfelső "talaj" kocka (a fákat, virágokat átugorja)
+function felszin(x,z){ for(let y=H-1;y>0;y--){ const id=vilag[idx(x,y,z)]; if(id && !BLOKK[id].kereszt && id!==B.level && id!==B.fa) return y; } return 0; }
+
+let gyarak=[], fak=[], csemetek=[], szurok=[];
+let kezdoSzemet=1, kezdoGyar=0, aramIgeny=0, erdo={x:0,z:0};
+let spawn={x:W/2, y:30, z:W/2, yaw:0};
+const stat = { szemet:0, olaj:0, ultetes:0, fakNottek:0, gyarLeallitva:0, vizTisztitva:0, viragok:0 };
+const leltar = { ...KEZDO_LELTAR };
+let egeszseg=0, kijelzettEg=0, reszek={levego:0,talaj:0,viz:0};
+
+function aktivGyarak(){ return gyarak.filter(g=>g.aktiv).length; }
+function aramTermeles(){ return aktivGyarak()*ARAM.gyar + darab[B.napelem]*ARAM.napelem + darab[B.turbina]*ARAM.turbina; }
+function gyarKozel(x,z,r){ return gyarak.some(g=>g.aktiv && Math.hypot(g.kx-x,g.kz-z)<r); }
+
+/* ---------- Fa építése ---------- */
+function fatEpit(x,y,z,rr=Math.random,surgos=false){
+  const mag = 4 + Math.floor(rr()*2);
+  for (let dy=mag-2; dy<=mag+1; dy++){
+    const sug = dy>=mag ? 1 : 2;
+    for (let dx=-sug; dx<=sug; dx++) for (let dz=-sug; dz<=sug; dz++){
+      if (Math.abs(dx)===sug && Math.abs(dz)===sug && (dy===mag+1 || rr()<0.5)) continue;
+      if (get(x+dx,y+dy,z+dz)===0) set(x+dx,y+dy,z+dz,B.level,surgos);
+    }
+  }
+  for (let dy=0; dy<mag; dy++){ const c=get(x,y+dy,z); if (c===0 || c===B.level || BLOKK[c].kereszt) set(x,y+dy,z,B.fa,surgos); }
+  fak.push({x,y,z,acc:0});
+}
+
+/* ---------- Világ generálása ---------- */
+function vilagGeneralas(){
+  const S=BEALLITASOK.vilagMag, r=mulberry32(S);
+  const mag=new Int16Array(W*W);
+  for (let z=0;z<W;z++) for (let x=0;x<W;x++) mag[x+z*W]=clamp(Math.round(4+fbm(x,z,S)*24),3,H-20);
+
+  // gyárak helye (és a talaj elegyengetése alattuk)
+  const helyek=[[0.22,0.25],[0.76,0.24],[0.3,0.76],[0.78,0.74],[0.5,0.14]];
+  gyarak=[];
+  for (let i=0;i<Math.min(BEALLITASOK.gyarakSzama,helyek.length);i++){
+    const bx=clamp(Math.floor(helyek[i][0]*W)-3,3,W-10), bz=clamp(Math.floor(helyek[i][1]*W)-3,3,W-10);
+    const g=clamp(mag[(bx+3)+(bz+3)*W], TENGER+2, H-16);
+    for (let x=bx-2;x<=bx+7;x++) for (let z=bz-2;z<=bz+7;z++) mag[x+z*W]=g;
+    gyarak.push({bx,bz,g,kx:bx+3,kz:bz+3});
+  }
+  // az utolsó egészséges erdő: a gyáraktól legtávolabbi sarokban
+  let legjobb=-1;
+  for (const [fx,fz] of [[0.85,0.5],[0.15,0.5],[0.5,0.88],[0.86,0.86],[0.12,0.12]]){
+    const x=fx*W, z=fz*W, d=Math.min(999,...gyarak.map(g=>Math.hypot(g.kx-x,g.kz-z)));
+    if (d>legjobb){ legjobb=d; erdo={x,z}; }
+  }
+  // oszlopok feltöltése
+  for (let z=0;z<W;z++) for (let x=0;x<W;x++){
+    const h=mag[x+z*W], dGyar=Math.min(999,...gyarak.map(g=>Math.hypot(g.kx-x,g.kz-z))), dErdo=Math.hypot(erdo.x-x,erdo.z-z);
+    const halott = dErdo>14 && (dGyar < 30+fbm(x,z,S+5)*12 || fbm(x,z,S+9)>0.64);
+    const koszos = dErdo>20 && (dGyar < 44 || fbm(x,z,S+11)>0.5);
+    for (let y=0;y<=Math.max(h,TENGER);y++){
+      let id;
+      if (y===0) id=B.alapko; else if (y<h-3) id=B.ko; else if (y<h) id=B.fold;
+      else if (y===h) id = h<=TENGER+1 ? B.homok : (halott ? B.halott_fu : B.fu);
+      else id = koszos ? B.koszos_viz : B.viz;
+      vilag[idx(x,y,z)]=id;
+    }
+  }
+  // gyárépületek
+  for (const gy of gyarak){
+    const {bx,bz,g}=gy;
+    for (let x=bx;x<bx+6;x++) for (let z=bz;z<bz+6;z++) for (let y=g+1;y<=g+4;y++) set(x,y,z,B.tegla);
+    const kemX=bx+4, kemZ=bz+4;
+    for (let y=g+5;y<=g+11;y++) set(kemX,y,kemZ,B.tegla);
+    const dx=W/2-(bx+3), dz=W/2-(bz+3); let cx,cz;
+    if (Math.abs(dx)>Math.abs(dz)){ cx = dx>0 ? bx+5 : bx; cz=bz+2; } else { cz = dz>0 ? bz+5 : bz; cx=bx+2; }
+    set(cx,g+2,cz,B.gyar);
+    Object.assign(gy,{x:cx,y:g+2,z:cz,fust:[kemX+0.5,g+12.1,kemZ+0.5],aktiv:true,acc:0,fustAcc:0});
+  }
+  // fák az erdőben
+  fak=[];
+  for (let p=0,n=0;p<400&&n<9;p++){
+    const a=r()*Math.PI*2, d=Math.sqrt(r())*11, x=Math.round(erdo.x+Math.cos(a)*d), z=Math.round(erdo.z+Math.sin(a)*d);
+    if (x<3||z<3||x>=W-3||z>=W-3) continue;
+    const y=felszin(x,z); if (get(x,y,z)!==B.fu) continue;
+    if (fak.some(f=>Math.abs(f.x-x)<3 && Math.abs(f.z-z)<3)) continue;
+    fatEpit(x,y+1,z,r); n++;
+  }
+  // kiszáradt fatörzsek a mérgezett részen
+  for (let p=0,n=0;p<500&&n<12;p++){
+    const x=3+Math.floor(r()*(W-6)), z=3+Math.floor(r()*(W-6)), y=felszin(x,z);
+    if (get(x,y,z)!==B.halott_fu || get(x,y+1,z)!==0) continue;
+    const m=2+Math.floor(r()*2); for (let dy=1;dy<=m;dy++) set(x,y+dy,z,B.fa); n++;
+  }
+  // szemét
+  const talaj=[B.fu,B.halott_fu,B.homok,B.fold];
+  for (let p=0,n=0;p<BEALLITASOK.szemetSzama*40 && n<BEALLITASOK.szemetSzama;p++){
+    const x=2+Math.floor(r()*(W-4)), z=2+Math.floor(r()*(W-4)), y=felszin(x,z), id=get(x,y,z);
+    if (!talaj.includes(id) || y<TENGER || get(x,y+1,z)!==0) continue;
+    if (id===B.fu && r()<0.7) continue;            // inkább a szennyezett részeken van
+    set(x,y+1,z,B.szemet); n++;
+    if (r()<0.35 && n<BEALLITASOK.szemetSzama){ const nx=x+(r()<0.5?1:-1); if (get(nx,y+1,z)===0 && BLOKK[get(nx,y,z)].solid){ set(nx,y+1,z,B.szemet); n++; } }
+    if (r()<0.15 && n<BEALLITASOK.szemetSzama){ set(x,y+2,z,B.szemet); n++; }
+  }
+  // olajfoltok a gyárak körül
+  for (const gy of gyarak) for (let k=0;k<2;k++){
+    const a=r()*Math.PI*2, d=9+r()*6; let x=Math.round(gy.kx+Math.cos(a)*d), z=Math.round(gy.kz+Math.sin(a)*d);
+    for (let s=0;s<7;s++){
+      if (bent(x,1,z)){ const y=felszin(x,z), id=get(x,y,z); if ([B.halott_fu,B.fu,B.fold,B.homok,B.koszos_viz].includes(id) && get(x,y+1,z)===0) set(x,y,z,B.olaj); }
+      if (r()<0.5) x+=r()<0.5?1:-1; else z+=r()<0.5?1:-1;
+    }
+  }
+  // kezdőhely a világ közepén
+  kezdohelyKeres();
+  // számlálók
+  darab.fill(0); for (let i=0;i<vilag.length;i++) darab[vilag[i]]++;
+  kezdoSzemet=Math.max(1,darab[B.szemet]+darab[B.olaj]); kezdoGyar=gyarak.length; aramIgeny=kezdoGyar*ARAM.gyar;
+  piszkos.clear(); surgosPiszkos.clear();
+}
+function kezdohelyKeres(){
+  for (let rad=0; rad<44; rad++) for (let t=0;t<24;t++){
+    const a=t/24*Math.PI*2, x=Math.round(W/2+Math.cos(a)*rad), z=Math.round(W/2+Math.sin(a)*rad);
+    if (!bent(x,1,z)) continue;
+    const y=felszin(x,z), id=get(x,y,z);
+    if ([B.fu,B.halott_fu,B.homok].includes(id) && y>=TENGER && get(x,y+1,z)===0 && get(x,y+2,z)===0){
+      let cel=gyarak[0]; for (const g of gyarak) if (Math.hypot(g.kx-x,g.kz-z) < Math.hypot(cel.kx-x,cel.kz-z)) cel=g;
+      const yaw = cel ? Math.atan2(-(cel.kx-x), -(cel.kz-z)) : 0;
+      spawn={x:x+0.5,y:y+1,z:z+0.5,yaw}; return;
+    }
+  }
+}
+
+/* ---------- Grafika: Three.js ---------- */
+const renderer = new THREE.WebGLRenderer({antialias:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.autoClear = false;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x8f866f, 10, 60);
+const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, 0.05, 400);
+camera.rotation.order = 'YXZ';
+
+const atlaszTex = new THREE.CanvasTexture(atlasz.cv);
+atlaszTex.magFilter = THREE.NearestFilter; atlaszTex.minFilter = THREE.NearestFilter; atlaszTex.generateMipmaps = false;
+const matSzilard = new THREE.MeshBasicMaterial({map:atlaszTex, vertexColors:true, alphaTest:0.5, side:THREE.DoubleSide});
+const matViz = new THREE.MeshBasicMaterial({map:atlaszTex, vertexColors:true, transparent:true, depthWrite:false, side:THREE.DoubleSide});
+const matKez = new THREE.MeshBasicMaterial({map:atlaszTex, vertexColors:true, alphaTest:0.5, side:THREE.DoubleSide, fog:false});
+
+// egy kocka hat oldala: irány, árnyalás, melyik csempe (0=felső,1=oldal,2=alsó), sarkok
+const OLDALAK = [
+  {d:[ 1,0,0], s:0.80, t:1, c:[[1,0,0],[1,0,1],[1,1,1],[1,1,0]]},
+  {d:[-1,0,0], s:0.80, t:1, c:[[0,0,1],[0,0,0],[0,1,0],[0,1,1]]},
+  {d:[0,0, 1], s:0.66, t:1, c:[[1,0,1],[0,0,1],[0,1,1],[1,1,1]]},
+  {d:[0,0,-1], s:0.66, t:1, c:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]]},
+  {d:[0, 1,0], s:1.00, t:0, c:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]},
+  {d:[0,-1,0], s:0.55, t:2, c:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
+];
+class Halo {
+  constructor(){ this.p=[]; this.uv=[]; this.c=[]; this.i=[]; }
+  negyszog(v,uv,s){ const n=this.p.length/3; for(const q of v) this.p.push(q[0],q[1],q[2]);
+    this.uv.push(uv[0],uv[1], uv[2],uv[1], uv[2],uv[3], uv[0],uv[3]);
+    for(let k=0;k<4;k++) this.c.push(s,s,s); this.i.push(n,n+1,n+2, n,n+2,n+3); }
+  ures(){ return this.p.length===0; }
+  geo(){ const g=new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p,3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv,2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c,3));
+    g.setIndex(this.i); g.computeBoundingSphere(); return g; }
+}
+function blokkHalo(h,id,x,y,z,wx,wy,wz,szomszed){
+  const b=BLOKK[id];
+  if (b.kereszt){ const uv=b.uv[0], a=0.15, e=0.85, t=0.95;
+    h.negyszog([[x+a,y,z+a],[x+e,y,z+e],[x+e,y+t,z+e],[x+a,y+t,z+a]],uv,1);
+    h.negyszog([[x+a,y,z+e],[x+e,y,z+a],[x+e,y+t,z+a],[x+a,y+t,z+e]],uv,0.88); return; }
+  const felul = (b.folyadek && !BLOKK[szomszed(wx,wy+1,wz)].folyadek) ? 0.875 : 1;
+  for (const o of OLDALAK){
+    const nb=BLOKK[szomszed(wx+o.d[0],wy+o.d[1],wz+o.d[2])];
+    const lathato = b.folyadek ? (!nb.opaque && !nb.folyadek) : !nb.opaque;
+    if (!lathato) continue;
+    h.negyszog(o.c.map(c=>[x+c[0], y+(c[1]===1?felul:0), z+c[2]]), b.uv[o.t], o.s);
+  }
+}
+const chunkok = new Map();
+function epitChunk(cx,cz){
+  const k=cx*1000+cz, regi=chunkok.get(k);
+  if (regi) for (const m of [regi.a,regi.v]) if (m){ scene.remove(m); m.geometry.dispose(); }
+  const h=new Halo(), hv=new Halo(), x0=cx*CS, z0=cz*CS, x1=Math.min(x0+CS,W), z1=Math.min(z0+CS,W);
+  for (let y=0;y<H;y++) for (let z=z0;z<z1;z++) for (let x=x0;x<x1;x++){
+    const id=vilag[idx(x,y,z)]; if (!id) continue;
+    blokkHalo(BLOKK[id].folyadek?hv:h, id, x,y,z, x,y,z, get);
+  }
+  const uj={a:null,v:null};
+  if (!h.ures()){ uj.a=new THREE.Mesh(h.geo(),matSzilard); scene.add(uj.a); }
+  if (!hv.ures()){ uj.v=new THREE.Mesh(hv.geo(),matViz); uj.v.renderOrder=1; scene.add(uj.v); }
+  chunkok.set(k,uj);
+}
+function chunkFrissites(){
+  for (const k of surgosPiszkos){ epitChunk(Math.floor(k/1000),k%1000); piszkos.delete(k); }
+  surgosPiszkos.clear();
+  let n=0; for (const k of piszkos){ epitChunk(Math.floor(k/1000),k%1000); piszkos.delete(k); if (++n>=2) break; }
+}
+
+// kijelölő keret
+const kijeloles = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004)),
+  new THREE.LineBasicMaterial({color:0x000000, transparent:true, opacity:0.6}));
+kijeloles.visible=false; scene.add(kijeloles);
+
+// Nap
+const nap = new THREE.Mesh(new THREE.PlaneGeometry(16,16), new THREE.MeshBasicMaterial({color:0xfff3a0, fog:false}));
+scene.add(nap);
+// felhők
+const felhoAnyag = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85, depthWrite:false});
+const felhok=[];
+for (let i=0;i<24;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(6+Math.random()*12,1,4+Math.random()*10), felhoAnyag);
+  m.position.set(-40+Math.random()*(W+80), H-4+Math.random()*2, -40+Math.random()*(W+80)); scene.add(m); felhok.push(m); }
+
+// kézben tartott tárgy (külön jelenet, hogy ne lógjon bele a falba)
+const kezJelenet = new THREE.Scene();
+const kezKamera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.01, 10);
+let kezTargy=null, kezKulcs='', lendulet=0, lepesIdo=0;
+function kezFrissit(){
+  const kulcs=GYORSSAV[valasztott], van=(leltar[kulcs]||0)>0, jel=kulcs+van;
+  if (jel===kezKulcs) return; kezKulcs=jel;
+  if (kezTargy){ kezJelenet.remove(kezTargy); kezTargy.geometry.dispose(); kezTargy=null; }
+  if (!van) return;
+  const h=new Halo(); blokkHalo(h,B[TARGYAK[kulcs].blokk],-0.5,-0.5,-0.5,0,0,0,()=>0);
+  kezTargy=new THREE.Mesh(h.geo(),matKez); kezTargy.scale.setScalar(0.42); kezJelenet.add(kezTargy);
+}
+
+// effektek: füst, törmelék, szélturbina-lapátok
+const kockaGeo = new THREE.BoxGeometry(1,1,1);
+let fustok=[], reszecskek=[];
+function fustKibocsat(g){
+  const m=new THREE.Mesh(kockaGeo,new THREE.MeshBasicMaterial({color:0x3e3e3e,transparent:true,opacity:0.8,depthWrite:false}));
+  m.position.set(g.fust[0]+(Math.random()-0.5)*0.4, g.fust[1], g.fust[2]+(Math.random()-0.5)*0.4);
+  m.scale.setScalar(0.7); m.userData={el:0, elet:6+Math.random()*2, v:1.2+Math.random()*0.6, forg:Math.random()-0.5};
+  scene.add(m); fustok.push(m);
+}
+function tormelek(x,y,z,id){
+  const szin=BLOKK[id].szin || new THREE.Color(1,1,1);
+  for (let i=0;i<10;i++){
+    const m=new THREE.Mesh(kockaGeo,new THREE.MeshBasicMaterial({color:szin.clone().multiplyScalar(0.8+Math.random()*0.3)}));
+    m.scale.setScalar(0.1+Math.random()*0.08); m.position.set(x+0.2+Math.random()*0.6, y+0.2+Math.random()*0.6, z+0.2+Math.random()*0.6);
+    m.userData={el:0, elet:0.5+Math.random()*0.4, v:new THREE.Vector3((Math.random()-0.5)*4, 2+Math.random()*3, (Math.random()-0.5)*4)};
+    scene.add(m); reszecskek.push(m);
+  }
+}
+const rotorok=new Map();
+const lapatGeo=new THREE.BoxGeometry(0.14,0.62,0.04), agyGeo=new THREE.BoxGeometry(0.2,0.2,0.2);
+const matFeher=new THREE.MeshBasicMaterial({color:0xf4f4f6}), matSzurke=new THREE.MeshBasicMaterial({color:0x9a9ca4});
+function rotorHozzaad(x,y,z){
+  const tarto=new THREE.Group(), forgo=new THREE.Group();
+  forgo.add(new THREE.Mesh(agyGeo,matSzurke));
+  for (let i=0;i<3;i++){ const piv=new THREE.Group(), lap=new THREE.Mesh(lapatGeo,matFeher); lap.position.y=0.36; piv.rotation.z=i*Math.PI*2/3; piv.add(lap); forgo.add(piv); }
+  forgo.position.z=0.6; tarto.add(forgo);
+  const dx=jatekos.pos.x-(x+0.5), dz=jatekos.pos.z-(z+0.5);
+  tarto.rotation.y = Math.abs(dx)>Math.abs(dz) ? (dx>0?Math.PI/2:-Math.PI/2) : (dz>0?0:Math.PI);
+  tarto.position.set(x+0.5,y+0.72,z+0.5); scene.add(tarto);
+  rotorok.set(`${x},${y},${z}`,{tarto,forgo});
+}
+function rotorTorol(x,y,z){ const k=`${x},${y},${z}`, r=rotorok.get(k); if (r){ scene.remove(r.tarto); rotorok.delete(k); } }
+
+/* ---------- Hang (egyszerű csipogások) ---------- */
+let actx=null;
+function hang(f=440,d=0.08,tipus='square',hangero=0.05,csuszas=0,kesleltet=0){
+  if (!BEALLITASOK.hang) return;
+  try{
+    if (!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+    const t=actx.currentTime+kesleltet, o=actx.createOscillator(), g=actx.createGain();
+    o.type=tipus; o.frequency.setValueAtTime(f,t);
+    if (csuszas) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+csuszas),t+d);
+    g.gain.setValueAtTime(hangero,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+d+0.02);
+  }catch(e){}
+}
+function dallam(hangok){ hangok.forEach((f,i)=>hang(f,0.16,'square',0.05,0,i*0.11)); }
+
+/* ---------- Játékos ---------- */
+const jatekos = { pos:new THREE.Vector3(), vel:new THREE.Vector3(), foldon:false, yaw:0, pitch:-0.1, szemEltolas:0 };
+const FEL_SZEL=0.3, MAGASSAG=1.8, SZEM=1.62;
+function szilard(x,y,z){ if (x<0||z<0||x>=W||z>=W||y<0) return true; if (y>=H) return false; return BLOKK[vilag[idx(x,y,z)]].solid; }
+function utkozik(p){
+  const x0=Math.floor(p.x-FEL_SZEL), x1=Math.floor(p.x+FEL_SZEL), y0=Math.floor(p.y), y1=Math.floor(p.y+MAGASSAG-0.01), z0=Math.floor(p.z-FEL_SZEL), z1=Math.floor(p.z+FEL_SZEL);
+  for (let y=y0;y<=y1;y++) for (let z=z0;z<=z1;z++) for (let x=x0;x<=x1;x++) if (szilard(x,y,z)) return true;
+  return false;
+}
+function jatekosbanVan(x,y,z){ const p=jatekos.pos;
+  return p.x-FEL_SZEL < x+1 && p.x+FEL_SZEL > x && p.z-FEL_SZEL < z+1 && p.z+FEL_SZEL > z && p.y < y+1 && p.y+MAGASSAG > y; }
+
+const gomb={};
+function mozgas(dt){
+  const j=jatekos, p=j.pos;
+  let fx=0,fz=0; if(gomb.KeyW) fz-=1; if(gomb.KeyS) fz+=1; if(gomb.KeyA) fx-=1; if(gomb.KeyD) fx+=1;
+  const len=Math.hypot(fx,fz); if (len){ fx/=len; fz/=len; }
+  const sin=Math.sin(j.yaw), cos=Math.cos(j.yaw);
+  const wx=fx*cos+fz*sin, wz=-fx*sin+fz*cos;
+  const vizben=BLOKK[get(Math.floor(p.x),Math.floor(p.y+0.4),Math.floor(p.z))].folyadek;
+  const seb=(gomb.ShiftLeft||gomb.ShiftRight ? BEALLITASOK.futasSebesseg : BEALLITASOK.sebesseg)*(vizben?0.55:1);
+  const gyors = j.foldon ? 14 : 5;
+  j.vel.x += (wx*seb - j.vel.x)*Math.min(1,gyors*dt);
+  j.vel.z += (wz*seb - j.vel.z)*Math.min(1,gyors*dt);
+  if (vizben){ j.vel.y -= BEALLITASOK.gravitacio*0.25*dt; j.vel.y *= (1-2.5*dt); if (gomb.Space) j.vel.y=Math.min(j.vel.y+22*dt,3.6); }
+  else { j.vel.y -= BEALLITASOK.gravitacio*dt; if (gomb.Space && j.foldon){ j.vel.y=BEALLITASOK.ugrasEreje; j.foldon=false; } }
+  j.vel.y=Math.max(j.vel.y,-40);
+  if (len && j.foldon) lepesIdo+=dt*seb;
+
+  const lepesek=Math.ceil(dt/0.016), sdt=dt/lepesek;
+  for (let s=0;s<lepesek;s++){
+    for (const ax of ['x','z']){
+      const d=j.vel[ax]*sdt; if (!d) continue;
+      p[ax]+=d;
+      if (utkozik(p)){
+        let fellepett=false;
+        if (BEALLITASOK.automataLepes && j.foldon){ p.y+=1.01; if (!utkozik(p)){ fellepett=true; j.szemEltolas-=1.01; } else p.y-=1.01; }
+        if (!fellepett){ p[ax]-=d; j.vel[ax]=0; }
+      }
+    }
+    const dy=j.vel.y*sdt, regiY=p.y; p.y+=dy; j.foldon=false;
+    if (utkozik(p)){
+      if (dy<0){ p.y=Math.floor(p.y)+1; if (utkozik(p)) p.y=regiY; j.foldon=true; }
+      else p.y=regiY;
+      j.vel.y=0;
+    }
+  }
+  j.szemEltolas += (0-j.szemEltolas)*Math.min(1,12*dt);
+}
+
+/* ---------- Célzás (melyik kockára nézel) ---------- */
+let celzas=null;
+const _irany=new THREE.Vector3();
+function sugar(o,d,max){
+  let x=Math.floor(o.x), y=Math.floor(o.y), z=Math.floor(o.z);
+  const sx=d.x>0?1:-1, sy=d.y>0?1:-1, sz=d.z>0?1:-1;
+  const tdx=Math.abs(1/d.x), tdy=Math.abs(1/d.y), tdz=Math.abs(1/d.z);
+  let tmx=d.x ? (d.x>0 ? (x+1-o.x) : (o.x-x))*tdx : Infinity;
+  let tmy=d.y ? (d.y>0 ? (y+1-o.y) : (o.y-y))*tdy : Infinity;
+  let tmz=d.z ? (d.z>0 ? (z+1-o.z) : (o.z-z))*tdz : Infinity;
+  let elozo=null, t=0;
+  while (t<=max){
+    const id=get(x,y,z);
+    if (id && !BLOKK[id].folyadek && bent(x,y,z)) return {x,y,z,elozo};
+    elozo=[x,y,z];
+    if (tmx<tmy && tmx<tmz){ x+=sx; t=tmx; tmx+=tdx; }
+    else if (tmy<tmz){ y+=sy; t=tmy; tmy+=tdy; }
+    else { z+=sz; t=tmz; tmz+=tdz; }
+  }
+  return null;
+}
+function celzasFrissit(){
+  camera.getWorldDirection(_irany);
+  celzas=sugar(camera.position,_irany,BEALLITASOK.elerhetoseg);
+  kijeloles.visible=!!celzas && fut;
+  if (celzas) kijeloles.position.set(celzas.x+0.5,celzas.y+0.5,celzas.z+0.5);
+}
+
+/* ---------- Kiütés és lerakás ---------- */
+function adj(k,n){ leltar[k]=(leltar[k]||0)+n; }
+function torles(){
+  if (!celzas) return;
+  const {x,y,z}=celzas, id=get(x,y,z), b=BLOKK[id];
+  lendulet=1;
+  if (b.torhetetlen){ uzenet('Az alapkő túl kemény – ezt nem lehet kiütni.','hiba'); return; }
+  if (id===B.gyar){ gyarLeallitas(x,y,z); return; }
+  set(x,y,z,0,true); tormelek(x,y,z,id);
+  if (id===B.szemet){ const n=Math.random()<0.3?2:1; adj('ujra',n); stat.szemet++; uzenet(`♻️ +${n} újrahasznosított anyag`,'siker'); hang(660,0.09,'square',0.05,320); }
+  else if (id===B.olaj){ stat.olaj++; uzenet('🛢️ Olajfolt eltakarítva!','siker'); hang(320,0.18,'sine',0.07,-160); }
+  else if (id===B.level){ if (Math.random()<0.35){ adj('csemete',1); uzenet('🌱 +1 csemete','siker'); } hang(500,0.05,'triangle',0.04); }
+  else { if (b.ad) adj(b.ad,1); hang(180+Math.random()*80,0.07,'triangle',0.07); }
+  if (id===B.turbina) rotorTorol(x,y,z);
+  const fel=get(x,y+1,z);
+  if (BLOKK[fel].kereszt){ set(x,y+1,z,0,true); if (fel===B.csemete) adj('csemete',1); }
+  vizFeltoltes(x,y,z);
+}
+function lerakas(){
+  if (!celzas || !celzas.elozo) return;
+  const kulcs=GYORSSAV[valasztott], t=TARGYAK[kulcs];
+  lendulet=1;
+  if ((leltar[kulcs]||0)<=0){
+    const recept=RECEPTEK.find(r=>r.mit===kulcs);
+    uzenet(`Nincs nálad: ${t.nev}.` + (recept ? ' Barkácsolj egyet a C gombbal!' : ' Üss ki egyet a világban!'),'hiba'); return;
+  }
+  const [x,y,z]=celzas.elozo; if (!bent(x,y,z)) return;
+  const ott=get(x,y,z); if (ott!==0 && !BLOKK[ott].folyadek) return;
+  const id=B[t.blokk];
+  if (BLOKK[id].solid && jatekosbanVan(x,y,z)) return;
+  if (id===B.csemete){
+    const alatta=get(x,y-1,z);
+    if (ott!==0 || ![B.fu,B.fold,B.halott_fu].includes(alatta)){ uzenet('A csemetét fűbe vagy földbe ültesd (ne vízbe)!','hiba'); return; }
+  }
+  set(x,y,z,id,true); leltar[kulcs]--; hang(330,0.06,'triangle',0.06);
+  if (id===B.csemete){ csemetek.push({x,y,z,ido:0}); stat.ultetes++; uzenet('🌱 Elültetve! Hamarosan fa lesz belőle.','siker'); }
+  if (id===B.turbina) rotorHozzaad(x,y,z);
+  if (id===B.szuro) szurok.push({x,y,z,acc:0});
+  if (id===B.napelem || id===B.turbina) uzenet(`⚡ Zöld áram: ${aramTermeles()} / ${aramIgeny}`,'siker');
+}
+function gyarLeallitas(x,y,z){
+  const gy=gyarak.find(g=>g.x===x&&g.y===y&&g.z===z); if (!gy) return;
+  const maradna=aramTermeles()-ARAM.gyar;
+  if (maradna<aramIgeny){
+    robi(`⚡ Várj! Ha most leállítod, a város <b>sötétben marad</b>. Előbb építs még <b>${aramIgeny-maradna} ⚡</b> zöld áramot (napelemet vagy szélturbinát)!`);
+    hang(160,0.3,'sawtooth',0.05); return;
+  }
+  set(x,y,z,0,true); tormelek(x,y,z,B.gyar); gy.aktiv=false; adj('alkatresz',3); stat.gyarLeallitva++;
+  uzenet('🏭 GYÁR LEÁLLÍTVA! +3 ⚙️ alkatrész','nagy'); dallam([523,659,784,1046]);
+}
+function vizFeltoltes(x,y,z){
+  const sor=[[x,y,z]]; let db=0;
+  while (sor.length && db<300){
+    const [a,b,c]=sor.shift();
+    if (!bent(a,b,c) || get(a,b,c)!==0 || b>TENGER) continue;
+    let tipus=0;
+    for (const [dx,dy,dz] of [[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]){ const n=get(a+dx,b+dy,c+dz); if (BLOKK[n].folyadek){ tipus=n; break; } }
+    if (!tipus) continue;
+    set(a,b,c,tipus,true); db++;
+    sor.push([a,b-1,c],[a+1,b,c],[a-1,b,c],[a,b,c+1],[a,b,c-1]);
+  }
+}
+function vizOszlop(x,z,tipus){
+  let y=felszin(x,z), n=0;
+  while (y>0 && BLOKK[get(x,y,z)].folyadek){ if (get(x,y,z)!==tipus){ set(x,y,z,tipus); n++; } y--; }
+  return n;
+}
+
+/* ---------- A világ "élete": fák nőnek, gyárak szennyeznek, a természet gyógyul ---------- */
+function szomszedVan(x,y,z,id){
+  for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for (let dy=-1;dy<=1;dy++) if (get(x+dx,y+dy,z+dz)===id) return true;
+  return false;
+}
+function fatNovesztes(c){
+  set(c.x,c.y,c.z,0,true);
+  const alatta=get(c.x,c.y-1,c.z); if (alatta===B.halott_fu || alatta===B.fold) set(c.x,c.y-1,c.z,B.fu,true);
+  fatEpit(c.x,c.y,c.z,Math.random,true);
+  stat.fakNottek++; hang(392,0.12,'triangle',0.06); hang(587,0.16,'triangle',0.06,0,0.1);
+  if (stat.fakNottek===1) robi(ROBI.elsoFa);
+}
+function regeneracio(x,z){
+  const y=felszin(x,z), id=get(x,y,z);
+  if (id===B.fold && get(x,y+1,z)===0){ if (szomszedVan(x,y,z,B.fu)) set(x,y,z,B.fu); }
+  else if (id===B.halott_fu){ if (!gyarKozel(x,z,30) && Math.random() < (szomszedVan(x,y,z,B.fu)?0.7:0.04)) set(x,y,z,B.fu); }
+  else if (id===B.koszos_viz){ if (!gyarKozel(x,z,30) && szomszedVan(x,y,z,B.viz) && Math.random()<0.5) vizOszlop(x,z,B.viz); }
+  else if (id===B.fu && get(x,y+1,z)===0 && egeszseg>55 && Math.random()<0.03){
+    set(x,y+1,z,B.virag); stat.viragok++; if (stat.viragok===1) robi(ROBI.elsoVirag);
+  }
+}
+function szimulacio(dt){
+  csemetek = csemetek.filter(c => {
+    if (get(c.x,c.y,c.z)!==B.csemete) return false;
+    c.ido+=dt; if (c.ido>=BEALLITASOK.faNovekedesiIdo){ fatNovesztes(c); return false; }
+    return true;
+  });
+  for (const g of gyarak){
+    if (!g.aktiv) continue;
+    g.acc += BEALLITASOK.gyarSzennyezes*5*dt;
+    while (g.acc>=1){
+      g.acc-=1;
+      const a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*26, x=Math.floor(g.kx+Math.cos(a)*d), z=Math.floor(g.kz+Math.sin(a)*d);
+      if (!bent(x,1,z)) continue;
+      const y=felszin(x,z), id=get(x,y,z);
+      if (id===B.fu){ set(x,y,z,B.halott_fu); if (get(x,y+1,z)===B.virag) set(x,y+1,z,0); }
+      else if (id===B.viz) vizOszlop(x,z,B.koszos_viz);
+    }
+  }
+  for (const f of fak){
+    f.acc+=3*dt;
+    while (f.acc>=1){ f.acc-=1; const x=f.x+rint(-6,6), z=f.z+rint(-6,6); if (!bent(x,1,z)) continue; const y=felszin(x,z); if (get(x,y,z)===B.halott_fu) set(x,y,z,B.fu); }
+  }
+  szurok = szurok.filter(s=>get(s.x,s.y,s.z)===B.szuro);
+  for (const s of szurok){
+    s.acc+=5*dt;
+    while (s.acc>=1){ s.acc-=1; const x=s.x+rint(-7,7), z=s.z+rint(-7,7); if (!bent(x,1,z)) continue;
+      if (get(x,felszin(x,z),z)===B.koszos_viz){ vizOszlop(x,z,B.viz); stat.vizTisztitva++; } }
+  }
+  for (let i=0;i<150;i++) regeneracio(rint(0,W-1),rint(0,W-1));
+}
+function egeszsegSzamit(){
+  const aktiv=aktivGyarak();
+  fak = fak.filter(f=>get(f.x,f.y,f.z)===B.fa);
+  const levego = (kezdoGyar ? 1-aktiv/kezdoGyar : 1)*0.65 + Math.min(1,fak.length/BEALLITASOK.faCel)*0.35;
+  const fu=darab[B.fu], hal=darab[B.halott_fu], szemet=darab[B.szemet]+darab[B.olaj];
+  const talaj = 0.6*(fu/Math.max(1,fu+hal)) + 0.4*clamp(1-szemet/kezdoSzemet,0,1);
+  const tv=darab[B.viz], kv=darab[B.koszos_viz];
+  const viz = tv/Math.max(1,tv+kv);
+  reszek={levego,talaj,viz};
+  egeszseg=Math.round((levego+talaj+viz)/3*100);
+}
+
+/* ---------- Küldetések ---------- */
+const kuldKesz = KULDETESEK.map(()=>false);
+let aktivKuld=0, tippIdo=0;
+function cimSzoveg(k){ return typeof k.cim==='function' ? k.cim() : k.cim; }
+function kuldetesEllenorzes(){
+  let valtozott=false;
+  KULDETESEK.forEach((k,i)=>{
+    if (kuldKesz[i] || !k.kesz()) return;
+    kuldKesz[i]=true; valtozott=true;
+    const jut=Object.entries(k.jutalom||{});
+    jut.forEach(([t,n])=>adj(t,n));
+    uzenet(`🏆 Küldetés teljesítve: ${cimSzoveg(k)}` + (jut.length ? ` (jutalom: ${jut.map(([t,n])=>n+' '+targyRovid(t)).join(', ')})` : ''),'nagy');
+    if (k.robi) robi(k.robi);
+    dallam([523,659,784]); tippIdo=0;
+  });
+  aktivKuld=kuldKesz.indexOf(false);
+  if (valtozott || !$('#kuldetesek').innerHTML) kuldetesRajzol();
+}
+function kuldetesRajzol(){
+  $('#kuldetesek').innerHTML = '<div class="cim">📋 Küldetések</div>' + KULDETESEK.map((k,i)=>
+    `<div class="kuld ${kuldKesz[i]?'kesz':''} ${i===aktivKuld?'aktiv':''}">${kuldKesz[i]?'✅':(i===aktivKuld?'👉':'⬜')} ${cimSzoveg(k)}</div>`).join('');
+}
+function targyRovid(k){ return TARGYAK[k].ikon || TARGYAK[k].nev.toLowerCase(); }
+
+/* ---------- HUD (a képernyőn lévő kijelzők) ---------- */
+let valasztott=0;
+function savBeallit(sel,v){ const el=$(sel); v=clamp(v,0,1); el.style.width=(v*100)+'%'; el.style.background=`hsl(${v*120},70%,46%)`; }
+function ikon(kulcs,meret){
+  const t=TARGYAK[kulcs];
+  if (t.ikon){ const sp=document.createElement('span'); sp.textContent=t.ikon; sp.style.fontSize=(meret*0.75)+'px'; return sp; }
+  const b=BLOKK[B[t.blokk]], tile=b.ikonTex || (b.kereszt ? b.tex[0] : b.tex[1]), i=TILE[tile];
+  const cv=document.createElement('canvas'); cv.width=16; cv.height=16; cv.className='ikon'; cv.style.width=cv.style.height=meret+'px';
+  cv.getContext('2d').drawImage(atlasz.cv,(i%atlasz.oszl)*16,Math.floor(i/atlasz.oszl)*16,16,16,0,0,16,16);
+  return cv;
+}
+function gyorssavEpit(){
+  const el=$('#gyorssav'); el.innerHTML='';
+  GYORSSAV.forEach((k,i)=>{ const s=document.createElement('div'); s.className='slot'; s.innerHTML=`<span class="sz">${i+1}</span><span class="db"></span>`; s.prepend(ikon(k,34)); el.appendChild(s); });
+}
+let targynevIdozito=0;
+function valaszt(i){ valasztott=i; const n=$('#targynev'); n.textContent=TARGYAK[GYORSSAV[i]].nev; n.style.opacity=1; targynevIdozito=1.6; hudFrissit(); }
+function hudFrissit(){
+  const e=kijelzettEg/100;
+  $('#egszam').textContent=Math.round(kijelzettEg)+'%';
+  savBeallit('#egsav',e); savBeallit('#levsav',reszek.levego); savBeallit('#talsav',reszek.talaj); savBeallit('#vizsav',reszek.viz);
+  const aktiv=aktivGyarak(), aram=aramTermeles(), zold=darab[B.napelem]*ARAM.napelem+darab[B.turbina]*ARAM.turbina;
+  const leallithato = aktiv>0 && aram-ARAM.gyar>=aramIgeny;
+  $('#aram').innerHTML = `⚡ Áram: <b>${aram}</b> / ${aramIgeny} kell a városnak<br>
+    <span class="kicsi">🏭 gyár: ${aktiv*ARAM.gyar} · ☀️ nap: ${darab[B.napelem]*ARAM.napelem} · 🌬️ szél: ${darab[B.turbina]*ARAM.turbina} · 🌿 zöld: ${aram?Math.round(zold/aram*100):0}%</span>` +
+    (aktiv ? `<br><span class="kicsi ${leallithato?'jo':''}">${leallithato ? '✔ Most leállíthatsz egy gyárat!' : `Még ${aramIgeny-(aram-ARAM.gyar)} ⚡ zöld áram kell a következő gyár leállításához`}</span>` : '');
+  // iránytű a legközelebbi működő gyárhoz
+  let cel=null, legk=1e9;
+  for (const g of gyarak) if (g.aktiv){ const d=Math.hypot(g.x+0.5-jatekos.pos.x, g.z+0.5-jatekos.pos.z); if (d<legk){ legk=d; cel=g; } }
+  if (cel){
+    const dx=cel.x+0.5-jatekos.pos.x, dz=cel.z+0.5-jatekos.pos.z, relativ=Math.atan2(-dx,-dz)-jatekos.yaw;
+    $('#nyil').style.display=''; $('#nyil').style.transform=`rotate(${-relativ}rad)`;
+    $('#iranyszoveg').textContent=`Legközelebbi gyár: ${Math.round(legk)} kocka`;
+  } else { $('#nyil').style.display='none'; $('#iranyszoveg').textContent='🎉 Minden gyár leállt!'; }
+  $('#nyersanyag').textContent=`♻️ ${leltar.ujra||0}   ⚙️ ${leltar.alkatresz||0}`;
+  document.querySelectorAll('#gyorssav .slot').forEach((s,i)=>{
+    const n=leltar[GYORSSAV[i]]||0; s.querySelector('.db').textContent=n||''; s.classList.toggle('val',i===valasztott); s.classList.toggle('ures',n===0); });
+  // célpont neve
+  const cn=$('#celnev');
+  if (celzas && fut){
+    const id=get(celzas.x,celzas.y,celzas.z), b=BLOKK[id]; let sz=b.nev;
+    if (id===B.csemete){ const c=csemetek.find(c=>c.x===celzas.x&&c.y===celzas.y&&c.z===celzas.z); if (c) sz+=` – ${Math.round(c.ido/BEALLITASOK.faNovekedesiIdo*100)}%-ig megnőtt`; }
+    else if (id===B.gyar) sz+= leallithato ? ' – ✔ üsd ki, és leáll!' : ' – ⚡ előbb kell még zöld áram';
+    else if (TIPPEK[b.kulcs]) sz+=' – '+TIPPEK[b.kulcs];
+    cn.textContent=sz; cn.style.display='block';
+  } else cn.style.display='none';
+  kezFrissit();
+}
+function uzenet(szoveg,tipus=''){
+  const el=document.createElement('div'); el.className='uzenet '+tipus; el.textContent=szoveg;
+  const tarto=$('#uzenetek'); tarto.appendChild(el); while (tarto.children.length>4) tarto.firstChild.remove();
+  setTimeout(()=>{ el.style.opacity=0; setTimeout(()=>el.remove(),500); }, tipus==='nagy'?4500:2600);
+}
+let robiIdozito=null;
+function robi(html,mp=9){
+  $('#robiszoveg').innerHTML=html; $('#robi').style.display='flex'; hang(880,0.05,'sine',0.04); hang(1175,0.06,'sine',0.04,0,0.07);
+  clearTimeout(robiIdozito); robiIdozito=setTimeout(()=>{ $('#robi').style.display='none'; }, mp*1000);
+}
+
+/* ---------- Barkácsolás ---------- */
+let barkacsNyitva=false;
+function barkacsRajzol(){
+  const targyak=Object.keys(TARGYAK).filter(k=>(leltar[k]||0)>0);
+  $('#leltar').innerHTML = '<b>🎒 Hátizsák:</b> ' + (targyak.length ? targyak.map(k=>`${TARGYAK[k].ikon||''}${TARGYAK[k].nev}: <b>${leltar[k]}</b>`).join(' · ') : 'üres');
+  const el=$('#receptek'); el.innerHTML='';
+  RECEPTEK.forEach(rc=>{
+    const van=Object.entries(rc.kell).every(([k,n])=>(leltar[k]||0)>=n);
+    const kell=Object.entries(rc.kell).map(([k,n])=>`<span class="${(leltar[k]||0)>=n?'ok':'hiany'}">${n} ${targyRovid(k)} (van: ${leltar[k]||0})</span>`).join(' + ');
+    const sor=document.createElement('div'); sor.className='recept';
+    sor.innerHTML=`<div class="r-ikon"></div><div class="r-szoveg"><b>${rc.db}× ${TARGYAK[rc.mit].nev}</b><small>${rc.leiras}</small>${kell}</div><button ${van?'':'disabled'}>Elkészít</button>`;
+    sor.querySelector('.r-ikon').appendChild(ikon(rc.mit,40));
+    sor.querySelector('button').onclick=()=>{
+      if (!Object.entries(rc.kell).every(([k,n])=>(leltar[k]||0)>=n)) return;
+      Object.entries(rc.kell).forEach(([k,n])=>leltar[k]-=n); adj(rc.mit,rc.db);
+      hang(523,0.08,'square',0.05); hang(784,0.1,'square',0.05,0,0.08);
+      const hely=GYORSSAV.indexOf(rc.mit); if (hely>=0) valasztott=hely;
+      barkacsRajzol(); hudFrissit();
+    };
+    el.appendChild(sor);
+  });
+}
+function barkacsNyit(){ barkacsNyitva=true; barkacsRajzol(); $('#barkacs').classList.remove('rejtett'); document.exitPointerLock?.(); frissitFut(); }
+function barkacsBezar(zaroljon=true){ barkacsNyitva=false; $('#barkacs').classList.add('rejtett'); frissitFut(); if (zaroljon) zarolas(); else if (!zarva && !TESZT) $('#szunet').classList.remove('rejtett'); }
+
+/* ---------- Győzelem ---------- */
+let nyert=false, gyozelemNyitva=false, jatekIdo=0;
+function gyozelemEllenorzes(){
+  if (nyert || egeszseg<BEALLITASOK.gyozelemSzazalek) return;
+  nyert=true; gyozelemNyitva=true;
+  const p=Math.floor(jatekIdo/60), mp=Math.floor(jatekIdo%60);
+  $('#gyozszoveg').innerHTML=`A Föld egészsége elérte a <b>${egeszseg}%</b>-ot!<br><br>
+    ⏱️ Idő: <b>${p} perc ${mp} mp</b><br>♻️ Összegyűjtött szemét: <b>${stat.szemet}</b><br>🌳 Felnőtt fák: <b>${stat.fakNottek}</b><br>
+    🏭 Leállított gyárak: <b>${stat.gyarLeallitva}</b><br>💧 Megtisztított vízoszlopok: <b>${stat.vizTisztitva}</b><br><br>
+    Folytathatod a játékot, és építhetsz tovább a megmentett világban!`;
+  $('#gyozelem').classList.remove('rejtett'); document.exitPointerLock?.(); frissitFut();
+  dallam([523,659,784,1046,784,1046,1318]);
+}
+
+/* ---------- Irányítás ---------- */
+let zarva=false, jatekElindult=false, fut=false;
+const egerLe=[false,false,false]; let egerIdo=0;
+function frissitFut(){ fut = jatekElindult && !barkacsNyitva && !gyozelemNyitva && (zarva || TESZT); }
+function zarolas(){
+  if (TESZT){ $('#szunet').classList.add('rejtett'); frissitFut(); return; }
+  try { const p=renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(()=>$('#szunet').classList.remove('rejtett')); }
+  catch(e){ $('#szunet').classList.remove('rejtett'); }
+}
+document.addEventListener('pointerlockchange',()=>{
+  zarva = document.pointerLockElement===renderer.domElement;
+  if (zarva) $('#szunet').classList.add('rejtett');
+  else { for (const k in gomb) gomb[k]=false; egerLe.fill(false); if (jatekElindult && !barkacsNyitva && !gyozelemNyitva) $('#szunet').classList.remove('rejtett'); }
+  frissitFut();
+});
+document.addEventListener('pointerlockerror',()=>{ if (jatekElindult) $('#szunet').classList.remove('rejtett'); });
+addEventListener('keydown',e=>{
+  if (barkacsNyitva){ if (e.code==='KeyC') barkacsBezar(true); else if (e.code==='Escape') barkacsBezar(false); return; }
+  if (!fut) return;
+  gomb[e.code]=true;
+  if (e.code.startsWith('Digit')){ const n=+e.code.slice(5); if (n>=1 && n<=GYORSSAV.length) valaszt(n-1); }
+  if (e.code==='KeyC') barkacsNyit();
+  if (e.code==='KeyM'){ BEALLITASOK.hang=!BEALLITASOK.hang; uzenet(BEALLITASOK.hang?'🔊 Hang bekapcsolva':'🔇 Hang kikapcsolva'); }
+  if (e.code==='Space') e.preventDefault();
+});
+addEventListener('keyup',e=>{ gomb[e.code]=false; });
+renderer.domElement.addEventListener('mousedown',e=>{
+  if (!fut) return;
+  egerLe[e.button]=true; egerIdo=0.28;
+  if (e.button===0) torles(); else if (e.button===2) lerakas();
+  hudFrissit();
+});
+addEventListener('mouseup',e=>{ egerLe[e.button]=false; });
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('wheel',e=>{ if (!fut) return; valaszt((valasztott+(e.deltaY>0?1:-1)+GYORSSAV.length)%GYORSSAV.length); },{passive:true});
+addEventListener('mousemove',e=>{
+  if (!zarva) return;
+  const k=0.0022*BEALLITASOK.egerErzekenyseg;
+  jatekos.yaw-=e.movementX*k; jatekos.pitch=clamp(jatekos.pitch-e.movementY*k,-1.55,1.55);
+});
+addEventListener('resize',()=>{
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=kezKamera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); kezKamera.updateProjectionMatrix();
+});
+$('#indit').onclick=()=>{ $('#nyito').classList.add('rejtett'); jatekElindult=true; zarolas(); frissitFut(); robi(ROBI.udvozles,12); hang(523,0.1,'square',0.04); };
+$('#folytat').onclick=()=>zarolas();
+$('#szunet').onclick=e=>{ if (e.target.id==='szunet') zarolas(); };
+$('#barkacsvissza').onclick=()=>barkacsBezar(true);
+$('#gyozvissza').onclick=()=>{ $('#gyozelem').classList.add('rejtett'); gyozelemNyitva=false; zarolas(); frissitFut(); };
+$('#celszazalek').textContent=BEALLITASOK.gyozelemSzazalek+'%';
+
+/* ---------- Ég, köd, felhők, füst ---------- */
+const egPiszkos=new THREE.Color(0x8f866f), egTiszta=new THREE.Color(0x87c8f2), _szin=new THREE.Color();
+const napPiszkos=new THREE.Color(0xa08e64), napTiszta=new THREE.Color(0xfff3a0);
+const felhoPiszkos=new THREE.Color(0x6d685e), felhoTiszta=new THREE.Color(0xffffff);
+const fustSotet=new THREE.Color(0x2e2e2e), fustVilagos=new THREE.Color(0x9a9a9a);
+const napIrany=new THREE.Vector3(0.45,0.62,-0.65).normalize();
+function egFrissit(){
+  const e=clamp(kijelzettEg/100,0,1);
+  _szin.copy(egPiszkos).lerp(egTiszta,e); scene.background=_szin.clone(); scene.fog.color.copy(_szin);
+  scene.fog.near=8+e*40; scene.fog.far=48+e*110;
+  nap.material.color.copy(napPiszkos).lerp(napTiszta,e);
+  nap.position.copy(camera.position).addScaledVector(napIrany,170); nap.lookAt(camera.position);
+  felhoAnyag.color.copy(felhoPiszkos).lerp(felhoTiszta,e);
+}
+function effektek(dt){
+  if (fut) for (const g of gyarak){ if (!g.aktiv) continue; g.fustAcc+=dt*2.6; while (g.fustAcc>=1){ g.fustAcc-=1; fustKibocsat(g); } }
+  fustok = fustok.filter(m=>{
+    const u=m.userData; u.el+=dt;
+    if (u.el>=u.elet){ scene.remove(m); m.material.dispose(); return false; }
+    const t=u.el/u.elet; m.position.y+=u.v*dt; m.position.x+=0.7*dt; m.rotation.y+=u.forg*dt;
+    m.scale.setScalar(0.7+u.el*0.38); m.material.opacity=0.8*(1-t); m.material.color.copy(fustSotet).lerp(fustVilagos,t);
+    return true;
+  });
+  reszecskek = reszecskek.filter(m=>{
+    const u=m.userData; u.el+=dt;
+    if (u.el>=u.elet){ scene.remove(m); m.material.dispose(); return false; }
+    u.v.y-=18*dt; m.position.addScaledVector(u.v,dt); return true;
+  });
+  for (const f of felhok){ f.position.x+=0.8*dt; if (f.position.x>W+50) f.position.x=-50; }
+  for (const r of rotorok.values()) r.forgo.rotation.z-=dt*4;
+}
+
+/* ---------- Fő ciklus ---------- */
+let elozo=performance.now(), szimAcc=0, egAcc=0, hudAcc=0;
+function ciklus(most){
+  requestAnimationFrame(ciklus);
+  const dt=Math.min(0.05,(most-elozo)/1000); elozo=most;
+  if (fut){
+    mozgas(dt); jatekIdo+=dt;
+    szimAcc+=dt; while (szimAcc>=0.25){ szimAcc-=0.25; szimulacio(0.25); }
+    egAcc+=dt; if (egAcc>=0.5){ egAcc=0; egeszsegSzamit(); kuldetesEllenorzes(); gyozelemEllenorzes(); }
+    tippIdo+=dt; if (tippIdo>70 && aktivKuld>=0){ tippIdo=0; robi('💡 Tipp: '+KULDETESEK[aktivKuld].tipp); }
+    if (egerLe[0]||egerLe[2]){ egerIdo-=dt; if (egerIdo<=0){ egerIdo=0.25; if (egerLe[0]) torles(); else lerakas(); } }
+  }
+  kijelzettEg += (egeszseg-kijelzettEg)*Math.min(1,dt*1.5);
+  const j=jatekos;
+  camera.position.set(j.pos.x, j.pos.y+SZEM+j.szemEltolas, j.pos.z);
+  camera.rotation.set(j.pitch, j.yaw, 0);
+  celzasFrissit();
+  effektek(dt);
+  chunkFrissites();
+  egFrissit();
+  hudAcc+=dt; if (hudAcc>=0.15){ hudAcc=0; hudFrissit(); }
+  if (targynevIdozito>0){ targynevIdozito-=dt; if (targynevIdozito<=0) $('#targynev').style.opacity=0; }
+  // kézben tartott tárgy
+  lendulet=Math.max(0,lendulet-dt*5);
+  if (kezTargy){ const bob=Math.sin(lepesIdo*2.2)*0.025;
+    kezTargy.position.set(0.62, -0.56+bob-Math.sin(lendulet*Math.PI)*0.12, -1.0);
+    kezTargy.rotation.set(0.25-lendulet*0.7, 0.75, 0.05); }
+  renderer.clear(); renderer.render(scene,camera);
+  renderer.clearDepth(); renderer.render(kezJelenet,kezKamera);
+}
+
+/* ---------- Indítás ---------- */
+vilagGeneralas();
+for (let cx=0;cx<NCH;cx++) for (let cz=0;cz<NCH;cz++) epitChunk(cx,cz);
+jatekos.pos.set(spawn.x,spawn.y,spawn.z); jatekos.yaw=spawn.yaw;
+egeszsegSzamit(); kijelzettEg=egeszseg;
+gyorssavEpit(); kuldetesEllenorzes(); hudFrissit();
+requestAnimationFrame(ciklus);
+if (TESZT){ $('#nyito').classList.add('rejtett'); jatekElindult=true; frissitFut(); }
+
+// hibakereséshez (a böngésző konzoljában: jatek.allapot)
+window.jatek = {
+  get allapot(){ return { egeszseg, reszek, aram:aramTermeles(), igeny:aramIgeny, leltar:{...leltar}, stat:{...stat}, gyarak:gyarak.map(g=>({x:g.x,y:g.y,z:g.z,aktiv:g.aktiv})), pos:jatekos.pos.toArray(), darab:Object.fromEntries(BLOKK.map(b=>[b.kulcs,darab[b.id]])) }; },
+  jatekos, get, set, B, leltar, adj, torles, lerakas, valaszt, szimulacio, egeszsegSzamit, felszin,
+  celoz:(x,y,z,elozo)=>{ celzas={x,y,z,elozo}; },
+};
+</script>
+</body>
+</html>

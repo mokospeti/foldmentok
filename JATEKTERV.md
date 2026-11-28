@@ -1,6 +1,6 @@
 # 🌍 FÖLDMENTŐK – Játékterv
 
-*Közös családi fejlesztés · 0.2-es változat · 2026. november*
+*Fejleszti: Mokos Márk, Magyarország · 0.2-es változat · 2026. november*
 
 ---
 
@@ -139,7 +139,7 @@ Ha 70 másodpercig nem történik semmi, Robi tippet ad az aktuális küldetésh
 
 ---
 
-## 7. 👦 Közös fejlesztés – szintek a fiadnak
+## 7. 👦 Fejlesztési szintek
 
 A kód elején van egy **🎨 GYEREKSAROK** rész, csupa magyar névvel és magyarázattal. Ott
 minden úgy van megírva, hogy kódolás-tudás nélkül is lehessen benne „barkácsolni”.
@@ -185,7 +185,7 @@ A `KULDETESEK` listába egy új elem, pl.: „Építs egy 10 kocka magas tornyot
 
 ## 8. Ötletláda – amit később meg lehet csinálni
 
-Ezeket érdemes a fiaddal együtt rangsorolni („mi legyen a következő?”):
+Ezeket érdemes együtt rangsorolni („mi legyen a következő?”):
 
 - 🐦 **Madarak** – 60% felett madarak is visszatérnek
 - 🌧️ **Eső és napszakok** – éjszaka a napelem nem termel, a szélturbina igen (tanulságos!)

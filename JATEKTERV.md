@@ -1,6 +1,6 @@
 # 🌍 FÖLDMENTŐK – Játékterv
 
-*Közös családi fejlesztés · 0.1-es prototípus · 2026. november*
+*Közös családi fejlesztés · 0.2-es változat · 2026. november*
 
 ---
 
@@ -9,6 +9,14 @@
 1. Dupla kattintás az **`index.html`** fájlra → megnyílik a böngészőben (Chrome vagy Edge).
 2. Kell hozzá internet, mert a 3D-motor (Three.js) onnan töltődik le.
 3. „Kezdjük!” → az egér „befogódik” a játékba. **Esc** = szünet.
+
+| Gomb | Mit csinál? |
+|---|---|
+| bal klikk | kocka kiütése |
+| jobb klikk | lerakás · beszélgetés egy emberrel · bogyószedés · barkácsasztal megnyitása |
+| **E** | beszélgetés / bogyószedés / barkácsasztal (lerakás nélkül) |
+| **F** | bogyó megevése → 💪 erő |
+| **C** | barkácsasztal (ha egy mellett állsz) |
 
 Szerkesztéshez a legjobb a **VS Code** (ingyenes): bal oldalt a kód, a böngészőben pedig
 **F5**-tel frissítve azonnal látszik a változás.
@@ -30,12 +38,18 @@ mindenhol szemét hever. Te vagy a legfiatalabb **Földmentő**. Segítőd **Rob
 ## 3. A játék fő körforgása
 
 ```
-  Szemét kiütése ──► ♻ anyag ──► Barkácsolás (C) ──► Napelem / Szélturbina
-        ▲                                                    │
-        │                                                    ▼
-  A világ gyógyul ◄── Gyár leállítása (+⚙) ◄──── Elég zöld áram ⚡?
+  Szemét kiütése ──► 🔩 fém · 🧴 műanyag · 🪟 üveg · 💻 elektronika
+        ▲                         │   (+ kő a föld alól, homok a vízpartról)
+        │                         ▼
+        │              🛠️ Barkácsasztal (3×3-as rács)
+        │                         │
+        │                         ▼
+        │           Napelem / Szélturbina / Víztisztító
+        │                         │
+  A világ gyógyul ◄── Gyár leállítása (+🔩 +💻) ◄── Elég zöld áram ⚡?
         │
-        └──► Fák ültetése, víztisztítók ──► még gyorsabb gyógyulás
+        ├──► Fák, víztisztítók ──► visszatérnek az állatok és a halak
+        └──► Meggyőzött emberek ──► segítenek szemetet szedni, fát ültetni
 ```
 
 **A fő tanulság, amit a játék „tanít”:** a gyárat nem lehet csak úgy kikapcsolni, mert a
@@ -60,9 +74,16 @@ fehér felhők, sűrű köd → messzire látni. 55% fölött **virágok** nyíl
 
 | Kocka | Mit csinál? |
 |---|---|
-| 🗑️ Szemét | kiütve 1–2 ♻ újrahasznosított anyag |
+| 🚗 Autóroncs | nehéz! 3 ütés (bogyóval 1) → 🔩 fém |
+| 🧴 Műanyag szemét | palackok, zacskók → 1–2 🧴 műanyag |
+| 🪟 Üvegszemét | ablaküveg, üvegpalackok → 1–2 🪟 üveg |
+| 💻 Elektronikai hulladék | régi számítógép, mobil → 💻 elektronika |
+| 🏖️ Homok | a vízpartokon (sárga kocka) – kell a víztisztítóhoz |
+| 🪨 Kő | 3 kocka mélyen a föld alatt, 2 ütés |
+| 🫐 Bogyós bokor | jobb klikk → 2 bogyó; a bogyó kb. 40 mp alatt visszanő |
+| 🛠️ Barkácsasztal | jobb klikk → 3×3-as barkácsrács |
 | 🛢️ Olajfolt | kiütve eltűnik, javítja a talajt |
-| 🏭 Gyárkemence | csak akkor üthető ki, ha van elég zöld áram; ad 3 ⚙ alkatrészt |
+| 🏭 Gyárkemence | csak akkor üthető ki, ha van elég zöld áram; ad 3 🔩 fémet és 2 💻 elektronikát |
 | 🌱 Csemete | 12 mp alatt fává nő, a fa meggyógyítja maga körül a füvet |
 | ☀️ Napelem | +1 ⚡ |
 | 🌬️ Szélturbina | +3 ⚡, forgó lapátokkal |
@@ -72,19 +93,47 @@ fehér felhők, sűrű köd → messzire látni. 55% fölött **virágok** nyíl
 **Áram:** a városnak 12 ⚡ kell. Egy gyár 4 ⚡-t ad, tehát egy gyár leállításához 4 ⚡ zöld
 áramot kell előbb építeni.
 
-**Receptek (C gomb):** Napelem = 3 ♻ · Szélturbina = 4 ♻ + 2 ⚙ · Víztisztító = 2 ♻ + 2 kő ·
-2 Csemete = 1 farönk
+**Receptek a barkácsasztalon (3×3-as rács, a minta számít!):**
+
+```
+Napelem        Szélturbina     Víztisztító     2 Csemete    Barkácsasztal
+Ü Ü Ü          M F M           M M M           T            T T
+F E F          . F .           H H H                        T T
+               K K K           K K K
+```
+F = fém · M = műanyag · Ü = üveg · E = elektronika · K = kő · H = homok · T = farönk
+
+A rács bármelyik részére rakhatod a mintát. A receptkönyv **„Kirak”** gombja kirakja helyetted,
+és egy elkészítés után a következőt is automatikusan előkészíti.
+
+## 5/b. Élőlények
+
+| Ki? | Mit csinál? |
+|---|---|
+| 🐇 Nyúl | ugrál, elszalad előled és a róka elől. A Föld egészségével egyre több lesz |
+| 🦊 Róka | néha üldözi a nyulakat (soha nem kapja el 🙂) |
+| 🐻 Medve | megeszi a bogyókat a bokrokról; ha túl közel mész, morog és ellök |
+| 🐟 Hal | **csak tiszta vízben** él – minél tisztább a víz, annál több hal jön vissza |
+| 🧑 Emberek (Béla, Zsófi, Gergő, Anna) | eleinte szemetelnek. Szólj rájuk (jobb klikk / E) – van, akit kétszer kell kérni. Utána 💚 segítők lesznek: felszedik neked a szemetet, és fát ültetnek |
+
+Az állatokat nem lehet bántani – ez is a játék üzenete.
+
+**💪 Erő:** egy bogyó +35% erőt ad, ami lassan fogy. Erővel minden kocka egy ütésre törik,
+gyorsabban futsz és magasabbra ugrasz.
 
 ## 6. Küldetések
 
 1. Szedj össze 10 szemetet
 2. Ültess el 3 csemetét
-3. Építs 4 napelemet
-4. Állíts le egy gyárat
-5. Építs egy szélturbinát
-6. Tisztíts meg 25 vízoszlopot
-7. Állítsd le mind a 3 gyárat
-8. Érd el a 85%-os Föld-egészséget
+3. Egyél bogyót egy bokorról
+4. Győzd meg mind a 4 szemetelőt
+5. Építs 4 napelemet
+6. Állíts le egy gyárat
+7. Építs egy szélturbinát
+8. Tisztíts meg 25 vízoszlopot
+9. Térjenek vissza a halak (8 hal)
+10. Állítsd le mind a 3 gyárat
+11. Érd el a 85%-os Föld-egészséget
 
 Ha 70 másodpercig nem történik semmi, Robi tippet ad az aktuális küldetéshez.
 
@@ -110,10 +159,13 @@ A `BEALLITASOK` részben:
 - A nyitóképernyő történetének átírása (a fájl tetején, a HTML részben)
 
 ### 3. szint – Új recept ⭐⭐
-A `RECEPTEK` listába egy új sor, például:
+A `RECEPTEK` listába egy új elem. A `minta` sorai a rács sorai, a betűket a `JELEK` mondja meg:
 ```js
-{ mit:'tegla', db:4, kell:{ ko:2 }, leiras:'Kőből téglát égetünk.' },
+{ mit:'tegla', db:4, minta:['KK',
+                            'KK'], leiras:'Kőből téglát égetünk.' },
 ```
+Más ötletek: írjátok át, hány hal lehet (`halakMax`), mennyi erőt ad a bogyó (`bogyoEro`),
+milyen színű legyen a róka (`ELOLENYEK`), vagy mit mondjanak az emberek (`BESZED`).
 
 ### 4. szint – Kocka átfestése ⭐⭐⭐
 A `CSEMPEK` részben a színek `[piros, zöld, kék]` számhármasok (0–255).
@@ -135,7 +187,7 @@ A `KULDETESEK` listába egy új elem, pl.: „Építs egy 10 kocka magas tornyot
 
 Ezeket érdemes a fiaddal együtt rangsorolni („mi legyen a következő?”):
 
-- 🐦 **Visszatérő állatok** – 60% felett madarak, nyuszik jelennek meg
+- 🐦 **Madarak** – 60% felett madarak is visszatérnek
 - 🌧️ **Eső és napszakok** – éjszaka a napelem nem termel, a szélturbina igen (tanulságos!)
 - 💾 **Mentés** – hogy holnap is folytatni lehessen
 - 🗺️ **Térkép** (T gomb) – felülnézet a gyárakkal és a szennyezéssel
@@ -153,5 +205,7 @@ Ezeket érdemes a fiaddal együtt rangsorolni („mi legyen a következő?”):
 - A textúrák a kódban vannak megrajzolva (16×16 pixel), nincs külső képfájl.
 - A világ 96×48×96 kocka, 16×16-os darabokra (chunk) bontva, csak a látható oldalak rajzolódnak ki.
 - `index.html?teszt` – tesztmód egérbefogás nélkül; a böngésző konzoljában a `jatek.allapot`
-  mutatja a belső állapotot.
+  mutatja a belső állapotot, a `jatek.futtat(30)` pedig 30 másodpercet „előre teker”.
+- Az élőlények egyszerű, dobozokból összerakott Three.js modellek (`MODELLEK`), a világtól
+  független listában (`entitasok`); a célzás a kockák mellett rájuk is figyel.
 - Mentés még nincs: az oldal frissítésekor a világ újraindul.
